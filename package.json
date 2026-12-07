@@ -1,6 +1,6 @@
 {
   "name": "dsh-machine-backup",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "type": "module",
   "description": "Back up a whole DeepSeek Harness machine into one ZIP and restore it on another machine: config, plugins, UI settings, sessions, attachments and project folders. Choose what to carry, reset to a fresh install, or delete one workspace's conversations.",

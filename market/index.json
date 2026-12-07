@@ -5,8 +5,8 @@
     "zh": "整机备份与还原"
   },
   "description": {
-    "en": "Back up a whole DeepSeek Harness machine into one ZIP and restore it on another, choose what to carry, reset to a fresh install, or delete one workspace's conversations.",
-    "zh": "把整台机器的 DeepSeek Harness 打成一个 ZIP 在另一台电脑上还原；可自选备份内容，也可恢复到初始状态或清理某个工作区的会话。"
+    "en": "Back up a whole DeepSeek Harness machine into one ZIP and restore it on another, choose what to carry including only what the workspace shows, or reset to a fresh install.",
+    "zh": "把整台机器的 DeepSeek Harness 打成一个 ZIP 在另一台电脑上还原；可自选备份内容（默认只带当前工作区可见的项目与会话），也可恢复到初始状态。"
   },
   "metadata": {
     "categories": {
@@ -26,8 +26,8 @@
         "zh": "备份与还原"
       },
       "description": {
-        "en": "Back up a whole DeepSeek Harness machine into one ZIP and restore it on another machine: config, plugins, UI settings, sessions, attachments and project folders. Choose what to carry, reset to a fresh install, or delete one workspace's conversations.",
-        "zh": "把整台机器的 DeepSeek Harness 打成一个 ZIP，在另一台电脑上还原：配置、插件、界面设置、会话、附件与项目文件夹。可自选备份内容，也可恢复到初始状态或清理某个工作区的会话。"
+        "en": "Back up a whole DeepSeek Harness machine into one ZIP and restore it on another machine: config, plugins, UI settings, sessions, attachments and project folders. Choose what to carry - by default only what the workspace list shows - or reset to a fresh install.",
+        "zh": "把整台机器的 DeepSeek Harness 打成一个 ZIP，在另一台电脑上还原：配置、插件、界面设置、会话、附件与项目文件夹。可自选备份内容（默认只带当前工作区可见的项目与会话），也可恢复到初始状态。"
       },
       "icon": "../assets/icon-180.png",
       "author": "skyzqy",
@@ -47,8 +47,8 @@
       },
       "versions": [
         {
-          "version": "1.1.0",
-          "publishTimestamp": 1796632471,
+          "version": "1.2.0",
+          "publishTimestamp": 1796663214,
           "source": {
             "type": "git",
             "url": "https://github.com/skyzqy/dsh-machine-backup",

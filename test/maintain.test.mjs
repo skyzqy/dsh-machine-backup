@@ -1,8 +1,12 @@
 /**
- * Reset and cleanup, against a throwaway harness tree.
+ * Restore-to-initial, against a throwaway harness tree.
  *
- * Both operations destroy data, so the test proves three things for each:
- * what it removes, what it keeps, and that a safety archive exists first.
+ * The operation destroys data, so the test proves four things: what it removes,
+ * what it keeps, that a safety archive exists first, and that it refuses to run
+ * when that archive cannot be written.
+ *
+ * Session *deletion* is deliberately not part of this surface: the panel offers
+ * restoring the machine, not deleting conversations.
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -10,7 +14,8 @@ import fsp from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
-import { resetToInitial, listWorkspaceSessions, inspectWorkspaceSessions, deleteWorkspaceSessions, encodeGroupName, initialBundles } from '../lib/maintain.js'
+import { resetToInitial, initialBundles } from '../lib/maintain.js'
+import { encodeGroupName } from '../lib/scan.js'
 
 async function writeTree(root, files) {
   for (const [relative, content] of Object.entries(files)) {
@@ -70,67 +75,6 @@ test('session groups encode like DSH writes them', () => {
   assert.equal(encodeGroupName('E:\\中国宏观经济分析框架'), '--E-~4E2D~56FD~5B8F~89C2~7ECF~6D4E~5206~6790~6846~67B6--')
   assert.equal(encodeGroupName('E:\\01宏观经济'), '--E-01~5B8F~89C2~7ECF~6D4E--')
   assert.equal(encodeGroupName('E:\\dsh同步插件'), '--E-dsh~540C~6B65~63D2~4EF6--')
-})
-
-test('a workspace lists only the sessions its registry names', async () => {
-  const root = await fsp.mkdtemp(join(tmpdir(), 'dshclean-'))
-  try {
-    const m = await machine(root)
-    const list = await listWorkspaceSessions(envFor(m))
-    assert.equal(list.workspaces.length, 1)
-    assert.equal(list.workspaces[0].sessions.length, 2)
-
-    const preview = await inspectWorkspaceSessions(envFor(m), 'w1')
-    assert.equal(preview.sessions.length, 2, 'both session dirs found')
-    assert.ok(preview.bytes > 0)
-    assert.equal(preview.missing.length, 0)
-  } finally {
-    await fsp.rm(root, { recursive: true, force: true })
-  }
-})
-
-test('deleting a workspace removes its sessions and drops the registry entry', async () => {
-  const root = await fsp.mkdtemp(join(tmpdir(), 'dshclean-'))
-  try {
-    const m = await machine(root)
-    const groupName = encodeGroupName(m.projectPath)
-
-    const result = await deleteWorkspaceSessions({
-      env: envFor(m),
-      workspaceId: 'w1',
-      deleteWorkspace: true,
-    })
-    assert.equal(result.sessions, 2)
-    assert.ok(result.removedFiles > 0)
-    assert.equal(result.registryChanged, true)
-
-    assert.equal(await exists(join(m.home, 'sessions', groupName)), false, 'session group removed')
-    // An unrelated workspace's sessions are untouched.
-    assert.equal(await exists(join(m.home, 'sessions', 'keep-group', 's1')), true)
-
-    const registry = JSON.parse(await fsp.readFile(join(m.home, 'storages', 'workspace.json'), 'utf8'))
-    assert.equal(registry.tables.workspaces.w1, undefined)
-    assert.deepEqual(registry.global.workspaceIds, [])
-    assert.deepEqual(registry.global.archivedSessionIds, [], 'archived ids for removed sessions dropped')
-  } finally {
-    await fsp.rm(root, { recursive: true, force: true })
-  }
-})
-
-test('deleting only the sessions keeps the workspace entry', async () => {
-  const root = await fsp.mkdtemp(join(tmpdir(), 'dshclean-'))
-  try {
-    const m = await machine(root)
-    const result = await deleteWorkspaceSessions({ env: envFor(m), workspaceId: 'w1', deleteWorkspace: false })
-    assert.equal(result.registryChanged, true)
-
-    const registry = JSON.parse(await fsp.readFile(join(m.home, 'storages', 'workspace.json'), 'utf8'))
-    assert.ok(registry.tables.workspaces.w1, 'workspace stays registered')
-    // Its session ids are also cleared so the sidebar does not show ghosts.
-    assert.deepEqual(registry.tables.workspaces.w1.sessionIds, [])
-  } finally {
-    await fsp.rm(root, { recursive: true, force: true })
-  }
 })
 
 test('restore-to-initial rebuilds the profile and clears personal data', async () => {

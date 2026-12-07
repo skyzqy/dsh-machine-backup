@@ -19,7 +19,7 @@ import { load as loadSettings, save as saveSettings, dirFor } from './lib/settin
 import { createBackup, restore, listBackups, inspect, estimate, estimateByScope, safetyDir } from './lib/backup.js'
 import { dshHome, resolveProfileDir, profileName } from './lib/scan.js'
 import { SCOPES, normalizeScope } from './lib/scope.js'
-import { resetToInitial, listWorkspaceSessions, inspectWorkspaceSessions, deleteWorkspaceSessions } from './lib/maintain.js'
+import { resetToInitial } from './lib/maintain.js'
 
 export const name = 'dsh-machine-backup'
 export const inject = ['webServer']
@@ -225,39 +225,15 @@ export function apply(ctx, rowConfig = {}) {
           const current = await settings()
           const wantScope = url.searchParams.get('scope') === 'breakdown'
           const dir = dirFor(current, current.target)
+          // Sizes must match what a backup of these settings would actually
+          // write, so the archived-session choice applies here too.
+          const options = { destDir: dir, includeArchived: current.includeArchived === true }
           if (wantScope) {
-            const breakdown = await estimateByScope(env, current, { destDir: dir })
+            const breakdown = await estimateByScope(env, current, options)
             return json(res, 200, { ok: true, ...breakdown, scopes: SCOPES })
           }
-          const summary = await estimate(env, current, { destDir: dir })
+          const summary = await estimate(env, current, options)
           return json(res, 200, { ok: true, ...summary })
-        }
-
-        // Session inventory for the cleanup tab: one row per workspace.
-        if (route === '/sessions' && method === 'GET') {
-          const data = await listWorkspaceSessions(env)
-          return json(res, 200, { ok: true, ...data })
-        }
-
-        if (route === '/sessions/preview' && method === 'POST') {
-          const body = await readJson(req)
-          if (typeof body.workspaceId !== 'string' || !body.workspaceId) throw new Error('请先选择工作区')
-          const preview = await inspectWorkspaceSessions(env, body.workspaceId)
-          return json(res, 200, { ok: true, preview })
-        }
-
-        if (route === '/sessions/delete' && method === 'POST') {
-          const body = await readJson(req)
-          if (typeof body.workspaceId !== 'string' || !body.workspaceId) throw new Error('请先选择工作区')
-          if (body.confirm !== true) throw new Error('删除会话不可撤销，需要勾选确认')
-          const result = await withJob('清理', (onProgress) => deleteWorkspaceSessions({
-            env,
-            workspaceId: body.workspaceId,
-            deleteWorkspace: body.deleteWorkspace === true,
-            onProgress,
-          }))
-          ctx.logger?.info?.('dsh-machine-backup: 已删除工作区会话 %s（%d 个）', body.workspaceId, result.sessions)
-          return json(res, 200, { ok: true, result })
         }
 
         // Restore-to-initial: rebuilds the profile from the shipped composition
@@ -315,6 +291,7 @@ export function apply(ctx, rowConfig = {}) {
             target: body.target === 'aliyun' || body.target === 'local' ? body.target : undefined,
             scope: body.scope && typeof body.scope === 'object' ? normalizeScope(body.scope) : undefined,
             safetyBackup: typeof body.safetyBackup === 'boolean' ? body.safetyBackup : undefined,
+            includeArchived: typeof body.includeArchived === 'boolean' ? body.includeArchived : undefined,
             maxFileMB: typeof body.maxFileMB === 'number' ? body.maxFileMB : undefined,
           })
           return json(res, 200, { ok: true, settings: next })
@@ -334,6 +311,9 @@ export function apply(ctx, rowConfig = {}) {
             destDir: dir,
             target,
             scope,
+            // Archived conversations are hidden in the GUI, so they stay out of
+            // a backup unless the panel asks for them.
+            includeArchived: body.includeArchived === true || current.includeArchived === true,
             onProgress,
           }))
           state.lastBackup = result

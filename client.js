@@ -27,12 +27,14 @@ window.__ModuleLoader__.load({
     const ZH = {
       'nav.title': '备份与还原',
       'tab.backup': '备份与还原',
-      'tab.cleanup': '清理',
+      'tab.restore': '恢复',
       'page.title': '备份与还原',
-      'page.intro': '把本机 Harness 的整体状态存成一个文件，换电脑后一键还原；也可以把它恢复到刚安装的样子，或清理某个工作区的会话记录。',
+      'page.intro': '把本机 Harness 的整体状态存成一个文件，换电脑后一键还原；也可以把它恢复到刚安装的样子。',
 
       'scope.title': '备份内容',
       'scope.help': '勾选要带走的内容。设置与插件是必须的——没有它们，还原出来的机器只是看着像。',
+      'scope.archived': '同时备份已归档或已隐藏的内容',
+      'scope.archivedHint': '默认只带走工作区列表里看得见的项目和会话；归档的会话、以及已从列表移除的项目都不备份。',
 
       'target.title': '保存位置',
       'target.local': '本地文件夹',
@@ -79,23 +81,6 @@ window.__ModuleLoader__.load({
       'reset.done': '已恢复初始状态。请重启 DeepSeek Harness。',
       'reset.kept': '保留了：{list}',
 
-      'clean.title': '清理会话',
-      'clean.intro': '永久删除某个工作区的会话记录文件。删除后无法恢复，也不受备份影响。',
-      'clean.pick': '选择工作区',
-      'clean.none': '没有可清理的工作区',
-      'clean.size': '{count} 个会话 · {size}',
-      'clean.preview': '查看将删除的内容',
-      'clean.previewTitle': '将删除 {count} 个会话文件（{size}）',
-      'clean.missing': '有 {n} 个会话在本机找不到文件',
-      'clean.deleteWorkspace': '同时移除这个工作区',
-      'clean.deleteWorkspaceHint': '不勾选则只删会话文件，工作区分组保留。',
-      'clean.confirm': '我明白：删除后无法恢复',
-      'clean.run': '永久删除',
-      'clean.running': '正在删除…',
-      'clean.done': '已删除 {count} 个会话（{size}），共 {files} 个文件。',
-      'clean.needPick': '先选一个工作区',
-      'clean.needConfirm': '请先勾选确认',
-
       'common.refresh': '刷新',
       'common.loading': '正在读取…',
       'common.error': '出错了',
@@ -119,12 +104,14 @@ window.__ModuleLoader__.load({
     const EN = {
       'nav.title': 'Backup & restore',
       'tab.backup': 'Backup & restore',
-      'tab.cleanup': 'Cleanup',
+      'tab.restore': 'Restore',
       'page.title': 'Backup & restore',
-      'page.intro': 'Save this machine’s whole Harness into one file and bring it back on another computer; or reset it to a fresh install, or delete one workspace’s conversations.',
+      'page.intro': 'Save this machine’s whole Harness into one file and bring it back on another computer; or reset it to a fresh install.',
 
       'scope.title': 'What to carry',
       'scope.help': 'Tick what should travel. Settings and plugins are required — without them a restore only looks like the old machine.',
+      'scope.archived': 'Also carry archived or hidden content',
+      'scope.archivedHint': 'By default only the projects and conversations in the workspace list travel; archived conversations and removed projects stay behind.',
 
       'target.title': 'Save location',
       'target.local': 'Local folder',
@@ -170,23 +157,6 @@ window.__ModuleLoader__.load({
       'reset.running': 'Resetting…',
       'reset.done': 'Restored to the initial state. Restart DeepSeek Harness.',
       'reset.kept': 'Kept: {list}',
-
-      'clean.title': 'Delete conversations',
-      'clean.intro': 'Permanently delete one workspace’s session files. This cannot be undone and is not covered by any backup.',
-      'clean.pick': 'Workspace',
-      'clean.none': 'No workspace to clean',
-      'clean.size': '{count} session(s) · {size}',
-      'clean.preview': 'See what will be deleted',
-      'clean.previewTitle': 'Deletes {count} session file(s) ({size})',
-      'clean.missing': '{n} session(s) have no file on this machine',
-      'clean.deleteWorkspace': 'Also remove this workspace',
-      'clean.deleteWorkspaceHint': 'Leave clear to delete only the session files and keep the grouping.',
-      'clean.confirm': 'I understand: deletion cannot be undone',
-      'clean.run': 'Delete permanently',
-      'clean.running': 'Deleting…',
-      'clean.done': 'Deleted {count} session(s) ({size}), {files} files total.',
-      'clean.needPick': 'Select a workspace first',
-      'clean.needConfirm': 'Please tick the confirmation first',
 
       'common.refresh': 'Refresh',
       'common.loading': 'Loading…',
@@ -371,6 +341,15 @@ window.__ModuleLoader__.load({
             })
           }),
         ),
+        // Archived conversations are hidden in the app, so they are left out by
+        // default; this is the one way to carry them anyway.
+        h(Check, {
+          checked: props.includeArchived === true,
+          disabled: props.scope.sessions !== true || props.disabled === true,
+          label: t('scope.archived'),
+          hint: t('scope.archivedHint'),
+          onChange: props.onToggleArchived,
+        }),
       )
     }
 
@@ -540,7 +519,9 @@ window.__ModuleLoader__.load({
           scopes,
           sizes,
           disabled: busy,
+          includeArchived: props.settings.includeArchived === true,
           onChange: toggleScope,
+          onToggleArchived: (value) => { void post('/settings', { includeArchived: value }).then(refresh) },
         }),
 
         h('fieldset', { className: 'mbk-sec', disabled: busy },
@@ -670,142 +651,6 @@ window.__ModuleLoader__.load({
               }) },
             }, busy ? t('action.restoring') : t('action.restore')),
           ),
-        ),
-      )
-    }
-
-    // ---------------------------------------------------------------------
-    // 清理
-    // ---------------------------------------------------------------------
-
-    function CleanupView(props) {
-      const { t, busy, progress, notice, setNotice } = props
-      const [list, setList] = useState(null)
-      const [selectedId, setSelectedId] = useState('')
-      const [preview, setPreview] = useState(null)
-      const [previewing, setPreviewing] = useState(false)
-      const [deleteWorkspace, setDeleteWorkspace] = useState(false)
-      const [confirm, setConfirm] = useState(false)
-      const [done, setDone] = useState(null)
-
-      const load = useCallback(async () => {
-        try {
-          const data = await request('/sessions')
-          setList(data.workspaces ?? [])
-        } catch (error) {
-          setNotice({ kind: 'err', text: errorText(error) })
-        }
-      }, [setNotice])
-
-      useEffect(() => { void load() }, [load])
-
-      const selected = useMemo(
-        () => (list ?? []).find((entry) => entry.id === selectedId),
-        [list, selectedId],
-      )
-
-      async function showPreview() {
-        if (!selectedId) { setNotice({ kind: 'warn', text: t('clean.needPick') }); return }
-        setPreviewing(true)
-        setPreview(null)
-        try {
-          const data = await post('/sessions/preview', { workspaceId: selectedId })
-          setPreview(data.preview)
-        } catch (error) {
-          setNotice({ kind: 'err', text: errorText(error) })
-        } finally {
-          setPreviewing(false)
-        }
-      }
-
-      async function runDelete() {
-        if (!selectedId) { setNotice({ kind: 'warn', text: t('clean.needPick') }); return }
-        if (!confirm) { setNotice({ kind: 'warn', text: t('clean.needConfirm') }); return }
-        setNotice(null)
-        setDone(null)
-        try {
-          const data = await post('/sessions/delete', {
-            workspaceId: selectedId,
-            deleteWorkspace,
-            confirm: true,
-          })
-          setDone(data.result)
-          setPreview(null)
-          setSelectedId('')
-          setConfirm(false)
-          await load()
-        } catch (error) {
-          setNotice({ kind: 'err', text: errorText(error) })
-        }
-      }
-
-      const phaseLabel = progress && progress.phase ? t(`phase.${progress.phase}`) : ''
-
-      return h('div', null,
-        h('fieldset', { className: 'mbk-sec', disabled: busy },
-          h('h3', { className: 'mbk-sec-title' }, t('clean.title')),
-          h('p', { className: 'mbk-desc' }, t('clean.intro')),
-          list === null
-            ? h('p', { className: 'mbk-desc' }, t('common.loading'))
-            : (list.length === 0
-                ? h('p', { className: 'mbk-desc' }, t('clean.none'))
-                : h('div', { className: 'mbk-list', role: 'listbox', 'aria-label': t('clean.pick') },
-                    list.map((entry) => h('button', {
-                      key: entry.id,
-                      type: 'button',
-                      className: 'mbk-item',
-                      role: 'option',
-                      'aria-selected': entry.id === selectedId ? 'true' : 'false',
-                      onClick: () => { setSelectedId(entry.id); setPreview(null); setDone(null) },
-                    },
-                      h('span', { className: 'mbk-item-name' }, entry.title || entry.path || entry.id),
-                      h('span', { className: 'mbk-item-meta' },
-                        t('clean.size', { count: entry.sessions.length, size: '' }).replace(' · ', '')),
-                    )),
-                  )),
-
-          selected ? h('div', { className: 'mbk-actions' },
-            h('button', { type: 'button', className: 'mbk-btn', onClick: () => { void showPreview() }, disabled: previewing || busy },
-              previewing ? t('common.loading') : t('clean.preview')),
-          ) : null,
-
-          preview ? h('div', { className: 'mbk-card' },
-            h('div', { className: 'mbk-desc' }, t('clean.previewTitle', { count: preview.sessions.length, size: formatSize(preview.bytes) })),
-            preview.missing.length
-              ? h('div', { className: 'mbk-desc', 'data-tone': 'warn' }, t('clean.missing', { n: preview.missing.length }))
-              : null,
-            h(Check, {
-              checked: deleteWorkspace,
-              label: t('clean.deleteWorkspace'),
-              hint: t('clean.deleteWorkspaceHint'),
-              onChange: setDeleteWorkspace,
-            }),
-            h(Check, {
-              checked: confirm,
-              label: t('clean.confirm'),
-              onChange: setConfirm,
-            }),
-            h('div', { className: 'mbk-actions' },
-              h('button', {
-                type: 'button',
-                className: 'mbk-btn',
-                'data-kind': 'danger',
-                disabled: busy || !confirm,
-                onClick: () => { void runDelete() },
-              }, busy ? t('clean.running') : t('clean.run')),
-              progress && phaseLabel
-                ? h('span', { className: 'mbk-progress' }, t('progress', { phase: phaseLabel, done: progress.done ?? 0, total: progress.total ?? 0 }))
-                : null,
-            ),
-          ) : null,
-
-          done ? h('p', { className: 'mbk-status', 'data-kind': 'ok' },
-            t('clean.done', {
-              count: done.sessions,
-              size: formatSize(done.removedBytes),
-              files: done.removedFiles,
-            })) : null,
-          h(Status, { notice }),
         ),
       )
     }
@@ -1005,9 +850,9 @@ window.__ModuleLoader__.load({
           }, t('tab.backup')),
           h('button', {
             type: 'button', role: 'tab', className: 'mbk-tab',
-            'aria-selected': tab === 'cleanup' ? 'true' : 'false',
-            onClick: () => setTab('cleanup'),
-          }, t('tab.cleanup')),
+            'aria-selected': tab === 'restore' ? 'true' : 'false',
+            onClick: () => setTab('restore'),
+          }, t('tab.restore')),
         ),
 
         tab === 'backup'
@@ -1026,7 +871,6 @@ window.__ModuleLoader__.load({
               runRestore,
             })
           : h('div', null,
-              h(CleanupView, { t, busy, progress, notice, setNotice }),
               h(ResetView, { t, busy, progress, notice, setNotice }),
             ),
 

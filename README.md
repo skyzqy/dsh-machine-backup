@@ -13,7 +13,6 @@
 - **备份**：手动点一次，把本机 Harness 的你勾选的内容写成一个 `.zip`。
 - **还原**：在另一台电脑上选这个 `.zip`，写回同样的位置。
 - **恢复到初始状态**：把本机还原成刚安装完成的样子（会先自动写一份完整备份）。
-- **清理会话**：永久删除某个工作区的会话记录文件。
 - **存哪**：本地文件夹，或阿里云盘客户端已经同步的文件夹。二选一，在面板里切换。
 
 ## 不做什么
@@ -34,6 +33,14 @@
 | 凭据 | API 密钥与登录令牌 | 不勾选（加密绑定本机） |
 
 「设置与插件」不能取消：没有它，还原出来的机器只是看着像，跑不起来。
+
+**默认只备份当前工作区看得见的内容。** 具体两条规则：
+
+- **项目文件**只带工作区列表里还在的项目。已经从列表移除的项目不再打包，即使
+  `~/.dsh/storages/workspace.json` 里还留着它的记录。
+- **会话记录**只带没有归档的会话。归档就是把会话从侧栏收起来，所以默认不备份它们。
+
+要连归档会话一起带走，在备份内容下面勾选「同时备份已归档的会话」。这个选择会记住。
 
 ## 各桶对应的位置
 
@@ -76,26 +83,42 @@ API 密钥和登录令牌在本机用 Windows 的 DPAPI 加密，绑定当前用
 不需要 Node.js、不需要 pnpm、不需要 git —— DSH 自带 pnpm，`github:` 形式的安装
 走 codeload 下载 tar.gz，全程不调用 git。没有依赖、没有构建步骤、不执行任何安装脚本。
 
-### 方式一：从仓库安装（推荐）
+### 方式一：从本地 tarball 安装（离线、免联网，推荐）
+
+从发布页或别人给你的那份 `dsh-machine-backup-1.2.0.tgz` 安装。**不需要联网**，
+也不依赖 GitHub 可访问：
+
+```
+dsh plugin --profile desktop add "<tgz 所在目录的绝对路径>\dsh-machine-backup-1.2.0.tgz"
+```
+
+界面等价做法：**Plugins** 页 → **Add plugin** → 填上面这个 tgz 的绝对路径 → **Install**。
+
+装完应看到 `+ dsh-machine-backup 1.2.0`。
+
+> **这个方式有个代价，装之前要知道**：pnpm 会把依赖记成
+> `file:<tarball 路径>`，**那个 tgz 文件必须一直留着**。一旦删掉，以后这个 profile
+> 里任何一次依赖重算（比如再装别的插件、执行 `pnpm install --force`）都会报
+> `ENOENT: no such file or directory` 并失败。所以把那一个 tgz 放在固定位置长期保留。
+
+### 方式二：从仓库安装（需要联网）
 
 命令行：
 
 ```
-dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#dc8598ace0f422a118c6e4fafcbd9afd75380c27"
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#<40 位提交 SHA>"
 ```
 
 界面等价做法：
 
 1. 打开 **Plugins** 页
 2. 点 **Add plugin**
-3. 在「包名或地址」里填下面这一行
-   ```
-   git+https://github.com/skyzqy/dsh-machine-backup.git#dc8598ace0f422a118c6e4fafcbd9afd75380c27
-   ```
+3. 在「包名或地址」里填上面那一行
 4. 点 **Install**
 5. 装完 bundle 会自动启用，不需要再点 Enable
 
-`#` 后面那串 40 位是提交 SHA，**必须写满 40 位**。
+`#` 后面那串 40 位是提交 SHA，**必须写满 40 位**。具体该写哪个 SHA，
+以你要装的那个版本的发布说明为准。
 
 实测短 SHA 会直接失败（不是警告），因为 pnpm 无法把短哈希解析成提交：
 
@@ -105,33 +128,6 @@ dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-back
 
 省略 `#commit` 只写仓库地址也能装上，但 DSH 无法认定来源，Discover 里不会出现
 「更新」按钮。
-
-### 方式二：从 Release 附件安装（离线场景）
-
-打开 <https://github.com/skyzqy/dsh-machine-backup/releases/tag/v1.1.0>，
-下载 `dsh-machine-backup-1.1.0.tgz`，放在一个**不会被挪走**的固定目录，然后：
-
-```
-dsh plugin --profile desktop add "<存放目录的绝对路径>\dsh-machine-backup-1.1.0.tgz"
-```
-
-先核对这个附件的 SHA-256（Windows）：
-
-```
-Get-FileHash "<存放目录的绝对路径>\dsh-machine-backup-1.1.0.tgz" -Algorithm SHA256
-```
-
-期望值以**发布页上写的那个为准**：
-<https://github.com/skyzqy/dsh-machine-backup/releases/tag/v1.1.0>
-
-> 这里不抄一份校验和到仓库里：附件重建一次，仓库里的副本就过期，
-> 照文档核对的人会以为文件被篡改。发布页的说明跟着附件走，不会脱节。
-
-> **这个方式有个代价，装之前要知道**：pnpm 会把依赖记成
-> `file:<tarball 路径>`，**那个 tgz 文件必须一直留着**。一旦删掉，以后这个 profile
-> 里任何一次依赖重算（比如再装别的插件、执行 `pnpm install --force`）都会报
-> `ENOENT: no such file or directory` 并失败。所以要么把 tgz 放到固定位置长期保留，
-> 要么用方式一。
 
 ### 方式三：从本地源码安装（仅开发用）
 
@@ -195,12 +191,18 @@ dsh --version
 
 ### 第 3 步：安装插件
 
+把 `dsh-machine-backup-1.2.0.tgz` 放到这台电脑上一个**不会被挪走**的固定目录，
+然后按它的绝对路径安装（不需要联网）：
+
 ```
-dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#dc8598ace0f422a118c6e4fafcbd9afd75380c27"
+dsh plugin --profile desktop add "<tgz 所在目录的绝对路径>\dsh-machine-backup-1.2.0.tgz"
 ```
 
-看到 `+ dsh-machine-backup 1.1.0` 和 `Done in ...` 就是装好了。
+看到 `+ dsh-machine-backup 1.2.0` 和 `Done in ...` 就是装好了。
 `profile desktop` 是桌面版用的环境名，不要改。
+
+> 那个 tgz 装完也必须留着：依赖记的是 `file:<路径>`，删了会让以后任何一次
+> 依赖重算失败。详见上文「方式一」的说明。
 
 ### 第 4 步：重启 DeepSeek Harness
 
@@ -211,7 +213,7 @@ dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-back
 
 ### 第 5 步：确认装上了
 
-重新打开后进入 **设置 → 备份与还原**，能看到「备份与还原 / 清理」两个标签页即成功。
+重新打开后进入 **设置 → 备份与还原**，能看到「备份与还原 / 恢复」两个标签页即成功。
 
 也可以用命令确认：
 
@@ -261,7 +263,7 @@ Electron 有磁盘缓存。完全退出 Harness 后，删掉
 **还原后插件市场装不上任何插件**
 
 这是旧版本插件的已知缺陷（pnpm 记账文件带走了源机器的绝对路径）。
-1.1.0 已经修好：备份时不打包那两份记账文件，还原时主动清理。
+1.1.0 起已修好：备份时不打包那两份记账文件，还原时主动清理。
 如果是从更早的版本还原的，手动删掉这两行文件即可：
 
 ```
@@ -308,7 +310,7 @@ Harness 自身数据不受影响。还原时取消勾选「同时还原项目文
 
 ## 恢复到初始状态
 
-切到「清理」标签页，最下面是**恢复到初始状态**。它把本机还原成刚安装完的样子：
+「恢复」标签页里唯一的操作就是**恢复到初始状态**。它把本机还原成刚安装完的样子：
 
 - 重建环境清单（只保留 DSH 自带的基础组合，移除所有第三方插件）
 - 删除用户级 `cordis.patch.yml` / `cordis.yml` 与已安装插件
@@ -317,14 +319,7 @@ Harness 自身数据不受影响。还原时取消勾选「同时还原项目文
 
 **执行前一定先写一份完整备份**；写不出来就中止，不动任何东西。完成后需要重启。
 
-## 清理会话
-
-「清理」标签页的上半部分。选择工作区 → 查看将删除的内容 → 勾选确认 → 永久删除。
-
-- 只删该工作区登记的会话文件，其它工作区不受影响
-- 会同步从工作区登记里移除这些会话，避免侧栏留下打不开的空条目
-- 可勾选「同时移除这个工作区」，否则只删会话、保留分组
-- 删除不可撤销，也不在任何备份的自动保护范围内
+这个标签页只做恢复，不含任何删除会话的功能：想清掉会话，用 DSH 自带的归档或删除入口。
 
 ## 还原时会发生什么
 
@@ -401,10 +396,10 @@ Remove-Item "$p\node_modules\.pnpm\lock.yaml" -ErrorAction SilentlyContinue
 
 ## 验证状态
 
-- **24 项自动化测试全绿**（`test/` 下四个文件），覆盖 ZIP 读写与 CRC、排除规则、
+- **29 项自动化测试全绿**（`test/` 下六个文件），覆盖 ZIP 读写与 CRC、排除规则、
   两台机器往返还原、`link:` 安装的插件、只还原 Harness 不动项目目录、
   拒绝非备份文件、未确认时拒绝还原、面板调用的全部 HTTP 路由，
-  以及新增的三块：**备份内容分桶独立生效**、**恢复到初始状态**、**清理会话**。
+  以及：**备份内容分桶独立生效**、**恢复到初始状态**、**归档与已隐藏内容默认不备份**。
 - 真实数据实测：
   - 全量：本机 4933 个文件 / 215.7 MB → 备份文件 134.4 MB，条目零损坏。
   - 按范围：只勾「设置 + 会话 + 插件数据」→ 2733 个文件 / 124.1 MB，
@@ -662,12 +657,12 @@ lib/  LICENSE  locale/  package.json  README.md
 
 ```
 index.js             Host：HTTP 路由
-client.js            设置页与「清理」标签页
-lib/scan.js          备份范围与路径解析
+client.js            设置页与「恢复」标签页
+lib/scan.js          备份范围、工作区登记与路径解析
 lib/scope.js         六个可勾选的备份内容桶
 lib/zip.js           无依赖的 ZIP 读写（流式写、CRC 校验）
 lib/backup.js        备份与还原流程
-lib/maintain.js      恢复到初始状态、清理会话
+lib/maintain.js      恢复到初始状态
 lib/settings.js      插件自己的设置文件
 market/index.json    自建索引：只用来告诉 Discover「有新版本」
 assets/icon-180.png  商店卡片位图图标
@@ -676,7 +671,7 @@ scripts/check-docs.mjs   校验文档与清单一致（版本、engines、commit
 scripts/check-guide.mjs  校验安装指引里的 commit 与校验和仍然真实
 scripts/render-icon.py   重新生成 180px 商店卡片图标
 docs/安装指引-新电脑.md   给新机器用的线性步骤说明
-test/                自动化测试（24 项）
+test/                自动化测试（29 项）
 ```
 
 ## HTTP 接口
@@ -685,11 +680,8 @@ test/                自动化测试（24 项）
 |---|---|---|
 | GET | `/status` | 设置、两个保存位置、备份列表、机器信息 |
 | GET | `/estimate` | 总量；加 `?scope=breakdown` 返回六个桶各自的大小 |
-| POST | `/settings` | 保存文件夹、当前保存位置、勾选内容 |
+| POST | `/settings` | 保存文件夹、当前保存位置、勾选内容、是否带归档会话 |
 | POST | `/backup` | 按传入的 `scope` 生成一个备份文件 |
 | POST | `/restore` | 还原指定备份（需 `confirm: true`） |
-| GET | `/sessions` | 各工作区及其会话数 |
-| POST | `/sessions/preview` | 将要删除的会话清单（只读） |
-| POST | `/sessions/delete` | 永久删除（需 `confirm: true`） |
 | POST | `/reset` | 恢复到初始状态（需 `confirm: true`，先写安全备份） |
 | POST | `/folder` | 创建或打开备份目录 |
