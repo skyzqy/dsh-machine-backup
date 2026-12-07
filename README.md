@@ -81,7 +81,7 @@ API 密钥和登录令牌在本机用 Windows 的 DPAPI 加密，绑定当前用
 命令行：
 
 ```
-dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#9d02111b1862daba486de3ecc21deeaa6509d392"
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#07aea198d090d79284026abe74fcef0f83bf5dde"
 ```
 
 界面等价做法：
@@ -90,13 +90,21 @@ dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-back
 2. 点 **Add plugin**
 3. 在「包名或地址」里填下面这一行
    ```
-   git+https://github.com/skyzqy/dsh-machine-backup.git#9d02111b1862daba486de3ecc21deeaa6509d392
+   git+https://github.com/skyzqy/dsh-machine-backup.git#07aea198d090d79284026abe74fcef0f83bf5dde
    ```
 4. 点 **Install**
 5. 装完 bundle 会自动启用，不需要再点 Enable
 
-`#` 后面那串 40 位是提交 SHA，**必须写满 40 位**。省略它也能装上，但 DSH 无法
-认定来源，Discover 里不会出现「更新」按钮。
+`#` 后面那串 40 位是提交 SHA，**必须写满 40 位**。
+
+实测短 SHA 会直接失败（不是警告），因为 pnpm 无法把短哈希解析成提交：
+
+```
+[ERROR] Could not resolve ec8aeff to a commit of https://github.com/skyzqy/dsh-machine-backup.git.
+```
+
+省略 `#commit` 只写仓库地址也能装上，但 DSH 无法认定来源，Discover 里不会出现
+「更新」按钮。
 
 ### 方式二：从 Release 附件安装（离线场景）
 
@@ -188,7 +196,7 @@ dsh --version
 ### 第 3 步：安装插件
 
 ```
-dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#9d02111b1862daba486de3ecc21deeaa6509d392"
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#07aea198d090d79284026abe74fcef0f83bf5dde"
 ```
 
 看到 `+ dsh-machine-backup 1.1.0` 和 `Done in ...` 就是装好了。
