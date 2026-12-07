@@ -106,7 +106,7 @@ dsh plugin --profile desktop add "<tgz 所在目录的绝对路径>\dsh-machine-
 命令行：
 
 ```
-dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#<40 位提交 SHA>"
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#b79227e1b1877494ad51dfb18b7a41c1a3700a1b"
 ```
 
 界面等价做法：
