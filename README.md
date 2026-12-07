@@ -81,7 +81,7 @@ API 密钥和登录令牌在本机用 Windows 的 DPAPI 加密，绑定当前用
 命令行：
 
 ```
-dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#737a522313f502b81eb4acdf63bc28e30a6b5bac"
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#9d02111b1862daba486de3ecc21deeaa6509d392"
 ```
 
 界面等价做法：
@@ -90,7 +90,7 @@ dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-back
 2. 点 **Add plugin**
 3. 在「包名或地址」里填下面这一行
    ```
-   git+https://github.com/skyzqy/dsh-machine-backup.git#737a522313f502b81eb4acdf63bc28e30a6b5bac
+   git+https://github.com/skyzqy/dsh-machine-backup.git#9d02111b1862daba486de3ecc21deeaa6509d392
    ```
 4. 点 **Install**
 5. 装完 bundle 会自动启用，不需要再点 Enable
@@ -185,7 +185,7 @@ dsh --version
 ### 第 3 步：安装插件
 
 ```
-dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#737a522313f502b81eb4acdf63bc28e30a6b5bac"
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#9d02111b1862daba486de3ecc21deeaa6509d392"
 ```
 
 看到 `+ dsh-machine-backup 1.1.0` 和 `Done in ...` 就是装好了。
