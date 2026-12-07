@@ -1,0 +1,13 @@
+# The archives this plugin writes are the user's data, never part of the package.
+machine-backup-*.zip
+harness-backup-*.zip
+*.part
+
+# Scratch used while verifying a restore.
+*.before-restore-*
+machine-backup-restore-*
+harness-backup-restore-*
+
+node_modules/
+.DS_Store
+Thumbs.db

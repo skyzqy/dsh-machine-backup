@@ -1,0 +1,55 @@
+{
+  "name": "dsh-machine-backup",
+  "version": "1.1.0",
+  "private": false,
+  "type": "module",
+  "description": "Back up a whole DeepSeek Harness machine into one ZIP and restore it on another machine: config, plugins, UI settings, sessions, attachments and project folders. Choose what to carry, reset to a fresh install, or delete one workspace's conversations.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "backup",
+    "restore",
+    "migration",
+    "multi-device"
+  ],
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/icon-180.png",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skyzqy/dsh-machine-backup.git"
+  },
+  "homepage": "https://github.com/skyzqy/dsh-machine-backup#readme",
+  "bugs": {
+    "url": "https://github.com/skyzqy/dsh-machine-backup/issues"
+  },
+  "license": "MIT"
+}

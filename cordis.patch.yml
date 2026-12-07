@@ -1,0 +1,6 @@
+# dsh-machine-backup — 整机备份与还原
+# 安装：Plugins 页 > Add plugin > 选择本目录；或 dsh plugin --profile <profile> add dsh-machine-backup
+- insert:
+    - id: machine-backup
+      name: 'dsh-machine-backup'
+      config: {}

@@ -1,0 +1,11 @@
+# Keep every text file byte-identical on every machine.
+#
+# The system gitconfig on Windows ships core.autocrlf=true, which would rewrite
+# these LF sources to CRLF in the working tree and make `npm pack` produce a
+# tarball that differs from the repository. `eol=lf` pins the working tree too,
+# so what is committed, what is cloned and what is published are the same bytes.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.zip binary
