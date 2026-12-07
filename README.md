@@ -107,17 +107,17 @@ dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-back
 dsh plugin --profile desktop add "<存放目录的绝对路径>\dsh-machine-backup-1.1.0.tgz"
 ```
 
-先核对这个附件的 SHA-256 是否与发布页一致（Windows）：
+先核对这个附件的 SHA-256（Windows）：
 
 ```
 Get-FileHash "<存放目录的绝对路径>\dsh-machine-backup-1.1.0.tgz" -Algorithm SHA256
 ```
 
-期望值：
+期望值以**发布页上写的那个为准**：
+<https://github.com/skyzqy/dsh-machine-backup/releases/tag/v1.1.0>
 
-```
-273E1B98050069DBACD9268514128FA5D586842F2810F90D6DEA6705FEB0658D
-```
+> 这里不抄一份校验和到仓库里：附件重建一次，仓库里的副本就过期，
+> 照文档核对的人会以为文件被篡改。发布页的说明跟着附件走，不会脱节。
 
 > **这个方式有个代价，装之前要知道**：pnpm 会把依赖记成
 > `file:<tarball 路径>`，**那个 tgz 文件必须一直留着**。一旦删掉，以后这个 profile

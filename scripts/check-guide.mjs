@@ -60,10 +60,20 @@ check('the guide does not reference npm publishing', !/npm (?:publish|view)/.tes
 check('the guide names the correct profile', guide.includes('--profile desktop'))
 check('the guide states the minimum DSH version', guide.includes(manifest.engines.dsh.replace('>=', '')))
 
-// The published checksum must be the one the Release actually serves.
-const sums = [...new Set(guide.match(/\b[0-9A-F]{64}\b/g) ?? [])]
-if (sums.length > 0) {
-  const asset = `https://github.com/skyzqy/dsh-machine-backup/releases/download/v${manifest.version}/dsh-machine-backup-${manifest.version}.tgz`
+// The install guide tells people to compare the download against the checksum on
+// the Release page. That is the value that must be right, so fetch the page's
+// notes and the asset and compare them, rather than any copy kept in the repo.
+const releaseUrl = `https://github.com/skyzqy/dsh-machine-backup/releases/tag/v${manifest.version}`
+const assetName = `dsh-machine-backup-${manifest.version}.tgz`
+const notes = execFileSync('gh', ['release', 'view', `v${manifest.version}`, '--json', 'body', '--jq', '.body'], {
+  cwd: root,
+  encoding: 'utf8',
+})
+const claimed = [...new Set(notes.match(/\b[0-9A-Fa-f]{64}\b/g) ?? [])]
+check('the Release notes publish a SHA-256', claimed.length > 0, releaseUrl)
+
+if (claimed.length > 0) {
+  const asset = `https://github.com/skyzqy/dsh-machine-backup/releases/download/v${manifest.version}/${assetName}`
   let url = asset
   let res
   for (let hop = 0; hop < 5; hop += 1) {
@@ -79,14 +89,18 @@ if (sums.length > 0) {
   } else {
     const bytes = Buffer.from(await res.arrayBuffer())
     const actual = createHash('sha256').update(bytes).digest('hex').toUpperCase()
-    for (const claimed of sums) {
-      check('documented checksum matches the release asset', claimed === actual, `${claimed} vs ${actual}`)
+    for (const value of claimed) {
+      check(
+        'the checksum in the Release notes matches the attached tarball',
+        value.toUpperCase() === actual,
+        `${value} vs ${actual}`,
+      )
     }
   }
 }
 
 if (failures.length === 0) {
-  console.log(`guide OK: ${commits.length} commit(s), ${sums.length} checksum(s), version ${manifest.version}`)
+  console.log(`guide OK: ${commits.length} commit(s), ${claimed.length} checksum(s), version ${manifest.version}`)
   process.exit(0)
 }
 console.error(`${failures.length} problem(s) in the install guide:`)
