@@ -274,8 +274,19 @@ Remove-Item "$p\node_modules\.pnpm\lock.yaml" -ErrorAction SilentlyContinue
    顺手让国内镜像同步一次：
    `curl -X PUT https://registry.npmmirror.com/dsh-machine-backup/sync`
 
-4. 把 `market/index.json` 和 `assets/icon-180.png` 传到任意 https 静态地址
-   （GitHub Pages、对象存储都行），在 Discover 里加这个索引 URL 试装一次。
+4. 索引和图标可以直接用仓库的 raw 地址，不用另找静态托管。
+   索引里的图标是相对路径，**相对索引文件自身的位置**解析：
+
+   ```
+   索引:  https://raw.githubusercontent.com/skyzqy/dsh-machine-backup/main/market/index.json
+   icon:  "../assets/icon-180.png"
+   → 解析成 .../main/assets/icon-180.png
+   ```
+
+   注意图标要放在 `assets/` 并写 `../assets/icon-180.png`：写成 `icon-180.png`
+   会指向 `market/icon-180.png`，那个文件不存在，商店卡片就没有图。
+
+   加索引 URL 后装一次，确认卡片有标题、有图标、点安装能装成。
 
 ## 以后每次发版
 
@@ -315,6 +326,22 @@ python scripts/render-icon.py
 `>=0.2.1` 判为**不满足**，`>=0.2.2-rc.1` 才满足，且同时覆盖之后的正式版。
 `package.json` 与 `market/index.json` 两处必须是同一个范围，漏一处就会出现
 「本机自己装的却提示不兼容」。
+
+## 商店卡片的信息从哪来
+
+DSH 启动时不执行插件代码，只解析路径：
+
+| 卡片字段 | 来源 |
+|---|---|
+| 标题、描述 | `locale/<语言>.json` 的 `meta.title` / `meta.description`；缺的字段用 `package.json` 的 `name` / `description` |
+| 图标 | `package.json` 的 `icon`（相对路径，必须在包内），否则 `exports` 里的 `./icon` |
+
+两条硬性要求：
+
+- `exports` 必须导出 `./package.json`，否则 `icon` 字段读不到（DSH 自带的 336 个包
+  全部导出了它，只有 20 个用 `icon` 字段，其余走 `./icon` 导出）。
+- 语言文件名只能是语言 id（`en`、`zh`、`zh-CN` 这种形式），且必须和
+  `en.json` 在同一个目录。
 
 ## 文件说明
 

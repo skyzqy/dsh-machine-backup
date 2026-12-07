@@ -10,7 +10,12 @@
   },
   "metadata": {
     "categories": {
-      "dev": { "title": { "en": "Development & Runtime", "zh": "开发与运行时" } }
+      "dev": {
+        "title": {
+          "en": "Development & Runtime",
+          "zh": "开发与运行时"
+        }
+      }
     }
   },
   "plugins": [
@@ -24,7 +29,7 @@
         "en": "Back up a whole DeepSeek Harness machine into one ZIP and restore it on another machine: config, plugins, UI settings, sessions, attachments and project folders. Choose what to carry, reset to a fresh install, or delete one workspace's conversations.",
         "zh": "把整台机器的 DeepSeek Harness 打成一个 ZIP，在另一台电脑上还原：配置、插件、界面设置、会话、附件与项目文件夹。可自选备份内容，也可恢复到初始状态或清理某个工作区的会话。"
       },
-      "icon": "icon-180.png",
+      "icon": "../assets/icon-180.png",
       "author": "skyzqy",
       "homepage": "https://github.com/skyzqy/dsh-machine-backup#readme",
       "repository": {
@@ -43,9 +48,13 @@
       "versions": [
         {
           "version": "1.1.0",
-          "publishTimestamp": 1796630400,
-          "source": { "type": "npm" },
-          "engines": { "dsh": ">=0.2.2-rc.1" }
+          "publishTimestamp": 1796630653,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.1"
+          }
         }
       ]
     }

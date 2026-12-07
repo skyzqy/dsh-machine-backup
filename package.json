@@ -17,9 +17,11 @@
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
+    "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
+  "icon": "./icon.svg",
   "files": [
     "index.js",
     "client.js",
@@ -46,6 +48,10 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/skyzqy/dsh-machine-backup.git"
+  },
+  "author": "skyzqy",
+  "publishConfig": {
+    "access": "public"
   },
   "homepage": "https://github.com/skyzqy/dsh-machine-backup#readme",
   "bugs": {
