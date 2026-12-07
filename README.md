@@ -3,9 +3,10 @@
 把一台电脑上的 DeepSeek Harness **整体打成一个文件**，在另一台电脑上选这个文件还原，
 两台机器的操作体验一致：插件、界面设置、会话记录、项目文件都回来。
 
-> 包名是 `dsh-machine-backup`。早期的 `dsh-harness-backup` 已不再使用——npm 上那个
-> 名字属于另一个作者的同类插件。旧版写出的 `harness-backup-*.zip` 备份**仍然可以还原**，
-> 面板会把新旧两种文件一起列出。
+> 包名是 `dsh-machine-backup`，安装来源是 GitHub 仓库
+> `skyzqy/dsh-machine-backup`（**不发布到 npm**）。早期的 `dsh-harness-backup`
+> 已不再使用——npm 上那个名字属于另一个作者的同类插件。旧版写出的
+> `harness-backup-*.zip` 备份**仍然可以还原**，面板会把新旧两种文件一起列出。
 
 ## 做什么
 
@@ -69,10 +70,23 @@ API 密钥和登录令牌在本机用 Windows 的 DPAPI 加密，绑定当前用
 
 ## 安装
 
-发布后在界面里装：
+**这个插件从 GitHub 安装，不经过 npm。** 仓库是公开的，但不需要发布到 npm
+或任何插件市场。
 
-- **Plugins 页 → Add plugin**，输入 `dsh-machine-backup`，点 **Install**，再点 **Enable now**。
-- 或命令行：`dsh plugin --profile <环境> add dsh-machine-backup`
+界面里装（推荐）：
+
+1. **Plugins 页 → Add plugin**
+2. 填 `https://github.com/skyzqy/dsh-machine-backup`
+3. 点 **Install**；装好后 bundle 会自动启用
+
+命令行等价做法：
+
+```
+dsh plugin --profile desktop add "github:skyzqy/dsh-machine-backup#<40位commit>"
+```
+
+要能从 Discover 里看到「更新」按钮，**必须填满 40 位 commit**，不能写 `#main`
+或 7 位短 sha——DSH 只把完整 commit 认作可追踪的来源。
 
 从本目录源码安装（开发用）：
 
@@ -81,6 +95,19 @@ dsh plugin --profile desktop add "<本目录绝对路径>"
 ```
 
 装好后：**设置 → 备份与还原**。
+
+### 公开仓库还是私有仓库
+
+| | 公开仓库 | 私有仓库 |
+|---|---|---|
+| 安装 | 直接装 | 能装，但本机必须先存好 git 凭据 |
+| 换新电脑 | 直接装 | 要先在新机器上配凭据并登录 |
+| 更新检测 | 正常 | 正常 |
+
+私有仓库能装，是因为 DSH 装前的连通性预检故意不读凭据、失败分类是 `unknown`，
+而只有 `network`/`timeout` 才会中止安装，于是交给 pnpm 处理，pnpm 会读凭据助手。
+但这个失败在界面上只显示成一句不好懂的 git 报错。**换电脑场景建议保持公开**：
+公开只是「谁都能 clone」，不等于上架商店。
 
 ## 配置
 
@@ -232,81 +259,92 @@ Remove-Item "$p\node_modules\.pnpm\lock.yaml" -ErrorAction SilentlyContinue
 
 ## 发布
 
-推荐路线：**npm 当唯一真相源，自建索引只做入口**。
+**这个插件不上架商店，也不需要发布到 npm。** 分发方式就是公开的 GitHub 仓库，
+配合一份自建索引提供更新提示。
 
-| 路线 | 用户怎么装 | 每次发版要做什么 | 适合 |
-|---|---|---|---|
-| 自建索引 `market/index.json` | Discover 里加索引 URL，搜索安装 | 改 `versions` 与 `publishTimestamp`，重传两个文件 | 内测、只有自己用 |
-| npm 包 | 直接输入 `dsh-machine-backup` | `npm publish` 一次 | 长期维护、要版本更新 |
-| 社区目录 | 插件市场里搜到 | 提一次 PR 改 YAML | 让别人发现 |
+| 路线 | 用途 | 说明 |
+|---|---|---|
+| GitHub 仓库（公开） | **唯一的安装来源** | 填仓库地址装，`files` 白名单照常生效 |
+| 自建索引 `market/index.json` | **只提供「有新版」的提示** | `source.type` 是 `git`，指向同一个仓库 |
+| npm 包 | 不需要 | 这条路已经放弃 |
+| 社区目录 | 不需要 | 想让别人发现才提 PR |
 
-三条不互斥。索引里已经是 `source: { "type": "npm" }`，所以顺序是
-**npm 发版 → 索引改一行版本号 → 社区目录只提一次 PR**。
-装过的用户靠 npm 的 `dist-tags` 自己发现新版本，不需要再碰索引。
+索引里的 `source` 是 git 形式，所以它和你从 GitHub 装的副本是**同一个来源**，
+Discover 才能比对出「有更新」。生效条件：
 
-## 首次发布（一次性）
+```json
+"source": {
+  "type": "git",
+  "url": "https://github.com/skyzqy/dsh-machine-backup",
+  "commit": "2a0f82d4b120e4259286092ad7199a9b80fc3ec2"
+}
+```
 
-1. 建仓库并推源码。社区目录要求地址是 `https://github.com/skyzqy/dsh-machine-backup`：
+- `commit` **必须是小写 40 位完整 SHA**。短 sha（`2a0f82d`）和大写都会被校验器拒绝；
+- `url` 不带 `.git` 也行，安装目标会自动补上；
+- 换仓库地址会让已经装过的副本匹配不上，更新按钮就不再出现。
 
-   ```
-   git init
-   git add .
-   git commit -m "dsh-machine-backup 1.1.0"
-   gh repo create skyzqy/dsh-machine-backup --public --source . --push
-   ```
+### 索引本身怎么托管
 
-2. 确认这个名字在 npm 上还是空的，再发布：
+直接用仓库的 raw 地址，不需要另找静态托管：
 
-   ```
-   npm view dsh-machine-backup version     # 期望 404
-   npm whoami                              # 期望 skyzqy
-   npm pack --dry-run                      # 先看清单，测试不出门
-   npm publish --access public
-   ```
+```
+索引:  https://raw.githubusercontent.com/skyzqy/dsh-machine-backup/main/market/index.json
+icon:  "../assets/icon-180.png"
+→ 解析成 .../main/assets/icon-180.png
+```
 
-3. 立刻验证真的传上去了（首次发布可能延迟，或落到 `0.0.0-stage`）：
+图标是相对路径，**相对索引文件自身的位置**解析。写成 `icon-180.png` 会指向
+`market/icon-180.png`——那个文件不存在，校验器仍然放行，装出来卡片却没有图。
 
-   ```
-   npm view dsh-machine-backup version        # 期望 1.1.0
-   npm view dsh-machine-backup dist.tarball   # 期望一个能打开的 tgz
-   ```
+## 首次发布（一次性，已完成）
 
-   顺手让国内镜像同步一次：
-   `curl -X PUT https://registry.npmmirror.com/dsh-machine-backup/sync`
+```
+git init
+git add .
+git commit -m "dsh-machine-backup 1.1.0"
+gh repo create skyzqy/dsh-machine-backup --public --source . --push
+git tag -a v1.1.0 -m "dsh-machine-backup 1.1.0"
+git push --follow-tags
+```
 
-4. 索引和图标可以直接用仓库的 raw 地址，不用另找静态托管。
-   索引里的图标是相对路径，**相对索引文件自身的位置**解析：
-
-   ```
-   索引:  https://raw.githubusercontent.com/skyzqy/dsh-machine-backup/main/market/index.json
-   icon:  "../assets/icon-180.png"
-   → 解析成 .../main/assets/icon-180.png
-   ```
-
-   注意图标要放在 `assets/` 并写 `../assets/icon-180.png`：写成 `icon-180.png`
-   会指向 `market/icon-180.png`，那个文件不存在，商店卡片就没有图。
-
-   加索引 URL 后装一次，确认卡片有标题、有图标、点安装能装成。
+然后在 Discover 里加索引 URL 试装一次，确认：卡片有标题、有图标、
+点安装能装成、装完 `设置 → 备份与还原` 出现。
 
 ## 以后每次发版
 
 ```
-# 1. 改版本
-npm version patch          # 或 minor / major
+# 1. 改版本并提交
+#    package.json -> version
 
-# 2. 同步索引这一处
+# 2. 打 tag，推上去拿到 commit（仓库需公开）
+git add -A
+git commit -m "dsh-machine-backup 1.2.0"
+git tag -a v1.2.0 -m "dsh-machine-backup 1.2.0"
+git push --follow-tags
+git rev-parse HEAD          # ← 这个 40 位就是下面的 commit
+
+# 3. 改索引（三处，别漏）
 #    market/index.json -> plugins[0].versions[0].version
 #                      -> plugins[0].versions[0].publishTimestamp
+#                      -> plugins[0].versions[0].source.commit
 node -e "console.log(Math.floor(Date.now()/1000))"
 
-# 3. 发布
-git push --follow-tags
-npm publish
+# 4. 提交索引并推送
+git add market/index.json
+git commit -m "index: 1.2.0"
+git push
 
-# 4. 只在版本号变了时才需要重传索引文件
+# 5. 校验
+$env:DSH_INSTALL_DIR='<DSH 安装目录>\resources\app.asar\dsh'
+$env:ELECTRON_RUN_AS_NODE='1'
+& '<DSH 安装目录>\DeepSeek Harness.exe' scripts/check-index.mjs
 ```
 
-顺序不能反：先让 npm 上有这个版本，索引才指得过去；否则用户点安装会 404。
+顺序不能反：先让那个 commit 在 GitHub 上存在，索引才指得过去。
+
+**第 3 步最容易漏 `source.commit`。** 只改 `version` 不改 commit，索引会继续指向
+旧代码，用户点更新装回来的还是老的。
 
 ## 校验
 
@@ -319,6 +357,15 @@ $env:ELECTRON_RUN_AS_NODE='1'
 # 重新生成商店卡片用的 180px 位图图标
 python scripts/render-icon.py
 ```
+
+校验器会说 `index OK`，但这**不保证图标地址真的能打开**。下面这段额外确认一次
+（把索引里解析出的图标 URL 真的抓下来）：
+
+```
+node -e "const u='https://raw.githubusercontent.com/skyzqy/dsh-machine-backup/main/assets/icon-180.png';fetch(u).then(r=>console.log(r.status,r.headers.get('content-type')))"
+```
+
+期望输出 `200 image/png`。
 
 ## `engines` 的预发布陷阱
 
@@ -343,6 +390,25 @@ DSH 启动时不执行插件代码，只解析路径：
 - 语言文件名只能是语言 id（`en`、`zh`、`zh-CN` 这种形式），且必须和
   `en.json` 在同一个目录。
 
+## GitHub 安装时发生什么
+
+用 `files` 白名单决定下载哪些文件，所以安装出来只有 10 项：
+
+```
+assets/  client.js  cordis.patch.yml  icon.svg  index.js
+lib/  LICENSE  locale/  package.json  README.md
+```
+
+`test/`、`scripts/`、`market/`、`.git` 都不会到用户机器上。
+
+三个已验证的行为：
+
+- **装完即启用**：`dsh.profile.bundles` 里会自动加入这个包，不需要额外点 Enable。
+- **不跑构建脚本**：`package.json` 里没有 `scripts`，所以从 git 安装不会触发
+  `prepare`/`postinstall`，不会卡在 `allowBuilds` 审批上。带构建的仓库从 git 装
+  常因 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED` 失败，这里天然没有这个问题。
+- **不依赖 npm 源**：安装目标里没有 `registry`，全程不向 npm 发请求。
+
 ## 文件说明
 
 ```
@@ -354,7 +420,7 @@ lib/zip.js           无依赖的 ZIP 读写（流式写、CRC 校验）
 lib/backup.js        备份与还原流程
 lib/maintain.js      恢复到初始状态、清理会话
 lib/settings.js      插件自己的设置文件
-market/index.json    可发布的市场索引（格式 1）
+market/index.json    自建索引：只用来告诉 Discover「有新版本」
 assets/icon-180.png  商店卡片位图图标
 scripts/             索引校验与图标渲染
 test/                自动化测试（24 项）

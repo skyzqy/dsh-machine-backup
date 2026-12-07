@@ -1,9 +1,13 @@
 /**
- * Validate the published market index with DSH's own validator.
+ * Validate the self-hosted index with DSH's own validator.
  *
  * The index is read by `dsh-plugin-market` through `dsh-plugin-market-index`,
  * so validating it with that exact package is the only check that matters:
  * a rule this validator enforces is a rule the host enforces.
+ *
+ * It also prints the install target each version resolves to, which is what
+ * the update check compares against the copy already on a machine: a git
+ * source must pin a lowercase 40-hex commit, or no update will ever show.
  *
  *   ELECTRON_RUN_AS_NODE=1 <node> scripts/check-index.mjs
  */
