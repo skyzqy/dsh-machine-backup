@@ -52,7 +52,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/skyzqy/dsh-machine-backup",
-            "commit": "07aea198d090d79284026abe74fcef0f83bf5dde"
+            "commit": "dc8598ace0f422a118c6e4fafcbd9afd75380c27"
           },
           "engines": {
             "dsh": ">=0.2.2-rc.1"
