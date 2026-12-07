@@ -87,6 +87,20 @@ for (const [, relative] of entry.matchAll(/from '\.\/(lib\/[a-z]+\.js)'/g)) {
   check(`imported module ships: ${relative}`, existsSync(join(root, relative)))
 }
 
+// A relative Markdown link only works in the repository. The README also ships
+// inside the package, where anything outside the files whitelist is absent, so a
+// relative link there is broken for every reader of the installed copy.
+const links = [...readme.matchAll(/\]\((?!https?:|#|mailto:)([^)]+)\)/g)].map((m) => m[1])
+for (const link of links) {
+  const target = link.split('#')[0]
+  check(`relative README link points at a shipped file: ${target}`, existsSync(join(root, target)))
+  const shipped = manifest.files.some((pattern) => {
+    const prefix = pattern.replace(/\/\*.*$/, '')
+    return target === prefix || target.startsWith(`${prefix}/`) || target.startsWith(pattern.replace(/\*/g, ''))
+  })
+  check(`relative README link stays inside the package: ${target}`, shipped)
+}
+
 if (failures.length === 0) {
   console.log(`docs OK: ${quoted.length} quoted SHA(s), version ${manifest.version}, engines ${manifest.engines.dsh}`)
   process.exit(0)

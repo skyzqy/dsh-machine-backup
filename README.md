@@ -154,7 +154,7 @@ dsh plugin --profile desktop add "<本目录绝对路径>"
 路径换成对应的即可）。
 
 同样的内容另有一份独立文件，适合直接发给别人：
-[docs/安装指引-新电脑.md](docs/安装指引-新电脑.md)
+[docs/安装指引-新电脑.md](https://github.com/skyzqy/dsh-machine-backup/blob/main/docs/安装指引-新电脑.md)
 
 ### 第 1 步：装 DeepSeek Harness
 
