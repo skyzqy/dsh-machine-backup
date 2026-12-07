@@ -153,6 +153,9 @@ dsh plugin --profile desktop add "<本目录绝对路径>"
 这一节是按顺序照做就能装好的完整步骤，适用 **Windows**（macOS/Linux 原理相同，
 路径换成对应的即可）。
 
+同样的内容另有一份独立文件，适合直接发给别人：
+[docs/安装指引-新电脑.md](docs/安装指引-新电脑.md)
+
 ### 第 1 步：装 DeepSeek Harness
 
 从官方渠道安装桌面版。装完先启动一次，确认能看到主界面。
@@ -589,6 +592,9 @@ $env:ELECTRON_RUN_AS_NODE='1'
 # 文档与清单的一致性（版本、engines、commit、files 白名单、图标）
 node scripts/check-docs.mjs
 
+# 安装指引里写的 commit 和校验和是否仍然真实
+node scripts/check-guide.mjs
+
 # 重新生成商店卡片用的 180px 位图图标
 python scripts/render-icon.py
 ```
@@ -659,7 +665,9 @@ market/index.json    自建索引：只用来告诉 Discover「有新版本」
 assets/icon-180.png  商店卡片位图图标
 scripts/check-index.mjs  用 DSH 自己的校验器校验索引
 scripts/check-docs.mjs   校验文档与清单一致（版本、engines、commit、图标）
+scripts/check-guide.mjs  校验安装指引里的 commit 与校验和仍然真实
 scripts/render-icon.py   重新生成 180px 商店卡片图标
+docs/安装指引-新电脑.md   给新机器用的线性步骤说明
 test/                自动化测试（24 项）
 ```
 
