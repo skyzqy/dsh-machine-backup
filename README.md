@@ -70,31 +70,70 @@ API 密钥和登录令牌在本机用 Windows 的 DPAPI 加密，绑定当前用
 
 ## 安装
 
-**这个插件从 GitHub 安装，不经过 npm。** 仓库是公开的，但不需要发布到 npm
-或任何插件市场。
+**从 GitHub 安装，不经过 npm。** 仓库公开，不需要发布到 npm 或任何插件市场。
 
-界面里装（推荐）：
+前置条件只有一个：DSH `>=0.2.2-rc.1`（当前 Desktop 版是 `0.2.2-rc.5`，满足）。
+不需要 Node.js、不需要 pnpm、不需要 git —— DSH 自带 pnpm，`github:` 形式的安装
+走 codeload 下载 tar.gz，全程不调用 git。没有依赖、没有构建步骤、不执行任何安装脚本。
 
-1. **Plugins 页 → Add plugin**
-2. 填 `https://github.com/skyzqy/dsh-machine-backup`
-3. 点 **Install**；装好后 bundle 会自动启用
+### 方式一：从仓库安装（推荐）
 
-命令行等价做法：
+命令行：
 
 ```
-dsh plugin --profile desktop add "github:skyzqy/dsh-machine-backup#<40位commit>"
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#737a522313f502b81eb4acdf63bc28e30a6b5bac"
 ```
 
-要能从 Discover 里看到「更新」按钮，**必须填满 40 位 commit**，不能写 `#main`
-或 7 位短 sha——DSH 只把完整 commit 认作可追踪的来源。
+界面等价做法：
 
-从本目录源码安装（开发用）：
+1. 打开 **Plugins** 页
+2. 点 **Add plugin**
+3. 在「包名或地址」里填下面这一行
+   ```
+   git+https://github.com/skyzqy/dsh-machine-backup.git#737a522313f502b81eb4acdf63bc28e30a6b5bac
+   ```
+4. 点 **Install**
+5. 装完 bundle 会自动启用，不需要再点 Enable
+
+`#` 后面那串 40 位是提交 SHA，**必须写满 40 位**。省略它也能装上，但 DSH 无法
+认定来源，Discover 里不会出现「更新」按钮。
+
+### 方式二：从 Release 附件安装（离线场景）
+
+打开 <https://github.com/skyzqy/dsh-machine-backup/releases/tag/v1.1.0>，
+下载 `dsh-machine-backup-1.1.0.tgz`，放在一个**不会被挪走**的固定目录，然后：
+
+```
+dsh plugin --profile desktop add "<存放目录的绝对路径>\dsh-machine-backup-1.1.0.tgz"
+```
+
+先核对这个附件的 SHA-256 是否与发布页一致（Windows）：
+
+```
+Get-FileHash "<存放目录的绝对路径>\dsh-machine-backup-1.1.0.tgz" -Algorithm SHA256
+```
+
+期望值：
+
+```
+EE04D8C533AB08E4D1D2766E82559E01C105BEF3476B5674FFD50F32F07A68A6
+```
+
+> **这个方式有个代价，装之前要知道**：pnpm 会把依赖记成
+> `file:<tarball 路径>`，**那个 tgz 文件必须一直留着**。一旦删掉，以后这个 profile
+> 里任何一次依赖重算（比如再装别的插件、执行 `pnpm install --force`）都会报
+> `ENOENT: no such file or directory` 并失败。所以要么把 tgz 放到固定位置长期保留，
+> 要么用方式一。
+
+### 方式三：从本地源码安装（仅开发用）
 
 ```
 dsh plugin --profile desktop add "<本目录绝对路径>"
 ```
 
-装好后：**设置 → 备份与还原**。
+这样装是符号链接，改动源码立即生效，但**不能删除源码目录**，也不适合作为长期安装方式。
+
+装好后打开 **设置 → 备份与还原**。
 
 ### 公开仓库还是私有仓库
 
@@ -108,6 +147,121 @@ dsh plugin --profile desktop add "<本目录绝对路径>"
 而只有 `network`/`timeout` 才会中止安装，于是交给 pnpm 处理，pnpm 会读凭据助手。
 但这个失败在界面上只显示成一句不好懂的 git 报错。**换电脑场景建议保持公开**：
 公开只是「谁都能 clone」，不等于上架商店。
+
+## 新电脑上怎么装
+
+这一节是按顺序照做就能装好的完整步骤，适用 **Windows**（macOS/Linux 原理相同，
+路径换成对应的即可）。
+
+### 第 1 步：装 DeepSeek Harness
+
+从官方渠道安装桌面版。装完先启动一次，确认能看到主界面。
+版本必须 **`>=0.2.2-rc.1`**，否则插件会被判定为不兼容而拒绝安装。
+
+查看当前版本：
+
+```
+dsh --version
+```
+
+### 第 2 步：找到 dsh 命令
+
+桌面版自带一个 `dsh.cmd`，但在安装目录里，默认不在 PATH 上。两个选择。
+
+**直接用它**（不改环境，推荐先这样试）：
+
+```
+"<DSH 安装目录>\resources\runtime\cli\bin\dsh.cmd" --version
+```
+
+**或者把它加进 PATH**（之后可以直接敲 `dsh`），在 PowerShell 里执行：
+
+```
+[Environment]::SetEnvironmentVariable("Path", $env:Path + ";<DSH 安装目录>\resources\runtime\cli\bin", "User")
+```
+
+加完要**重开一个终端**才生效。
+
+### 第 3 步：安装插件
+
+```
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#737a522313f502b81eb4acdf63bc28e30a6b5bac"
+```
+
+看到 `+ dsh-machine-backup 1.1.0` 和 `Done in ...` 就是装好了。
+`profile desktop` 是桌面版用的环境名，不要改。
+
+### 第 4 步：重启 DeepSeek Harness
+
+插件清单是启动时读取的，**必须完全退出再重新打开**：
+
+1. 从托盘图标右键退出（不是只关窗口）
+2. 重新启动
+
+### 第 5 步：确认装上了
+
+重新打开后进入 **设置 → 备份与还原**，能看到「备份与还原 / 清理」两个标签页即成功。
+
+也可以用命令确认：
+
+```
+dsh plugin --profile desktop why dsh-machine-backup
+```
+
+### 第 6 步：把备份文件放进来
+
+把上一台机器产生的那份 `.zip` 拷到这台电脑的 **`DSH-Backups`** 目录
+（默认在用户主目录下，例如 `C:\Users\<你的用户名>\DSH-Backups`；目录不存在就自己建一个）。
+
+然后在 **设置 → 备份与还原** 里：
+
+1. 点选那个备份文件
+2. 勾选「我明白」
+3. 点「还原选中备份」
+4. 页面顶部会出现重启提示，再次重启 Harness
+
+### 常见问题
+
+**`dsh` 不是内部或外部命令**
+
+CLI 没在 PATH 上。直接用完整路径调用 `<DSH 安装目录>\resources\runtime\cli\bin\dsh.cmd`，
+或者按第 2 步把它加进 PATH 再重开终端。
+
+**装的时候报 `incompatible` / 版本不满足**
+
+当前 DSH 低于 `0.2.2-rc.1`。先升级 DSH。这个插件要求这个下限，是因为更低的版本
+缺少它用到的 `webServer` 服务。
+
+**装完设置页里看不到「备份与还原」**
+
+没有重启。插件清单在启动时读取，必须从托盘完全退出再打开。
+
+**换电脑后面板显示的还是旧界面**
+
+Electron 有磁盘缓存。完全退出 Harness 后，删掉
+`%APPDATA%\@deepseek-ai\dsh-desktop` 下的 `Cache`、`Code Cache`、`GPUCache`、
+`Session Storage` 四个目录，再启动。
+
+**还原时提示某些文件被占用**
+
+正在运行的 Harness 开着会话文件。还原会跳过被锁住的文件并在结果里逐条列出。
+建议先在旧机器备份、关掉新机器的 Harness 再还原，或者直接看结果里的跳过列表。
+
+**还原后插件市场装不上任何插件**
+
+这是旧版本插件的已知缺陷（pnpm 记账文件带走了源机器的绝对路径）。
+1.1.0 已经修好：备份时不打包那两份记账文件，还原时主动清理。
+如果是从更早的版本还原的，手动删掉这两行文件即可：
+
+```
+Remove-Item "$env:DSH_HOME\profiles\$env:DSH_PROFILE\node_modules\.modules.yaml" -ErrorAction SilentlyContinue
+Remove-Item "$env:DSH_HOME\profiles\$env:DSH_PROFILE\node_modules\.pnpm\lock.yaml" -ErrorAction SilentlyContinue
+```
+
+**项目文件夹还原失败**
+
+项目按备份里记录的**绝对路径**还原。另一台机器没有该盘符时会失败并逐条报告，
+Harness 自身数据不受影响。还原时取消勾选「同时还原项目文件夹」即可跳过。
 
 ## 配置
 
@@ -301,54 +455,128 @@ icon:  "../assets/icon-180.png"
 图标是相对路径，**相对索引文件自身的位置**解析。写成 `icon-180.png` 会指向
 `market/icon-180.png`——那个文件不存在，校验器仍然放行，装出来卡片却没有图。
 
-## 首次发布（一次性，已完成）
-
-```
-git init
-git add .
-git commit -m "dsh-machine-backup 1.1.0"
-gh repo create skyzqy/dsh-machine-backup --public --source . --push
-git tag -a v1.1.0 -m "dsh-machine-backup 1.1.0"
-git push --follow-tags
-```
-
-然后在 Discover 里加索引 URL 试装一次，确认：卡片有标题、有图标、
-点安装能装成、装完 `设置 → 备份与还原` 出现。
-
 ## 以后每次发版
 
+按顺序做，每条命令单独执行。
+
+**第 1 步：改版本号**
+
+编辑 `package.json`，把 `version` 改成新版本，例如 `1.2.0`。
+
+**第 2 步：改你正在用的那份文档里的安装命令**
+
+README 里的安装命令带有具体 commit，发新版后要换成新 commit。这一步可以放到第 5 步
+拿到新 commit 之后再回来改，或者直接把 README 里的 commit 删掉只留仓库地址
+（能装，但不会出现「更新」按钮）。
+
+**第 3 步：跑测试**
+
 ```
-# 1. 改版本并提交
-#    package.json -> version
+node --test test/*.test.mjs
+```
 
-# 2. 打 tag，推上去拿到 commit（仓库需公开）
+**第 4 步：提交并打 tag**
+
+```
 git add -A
+```
+
+```
 git commit -m "dsh-machine-backup 1.2.0"
+```
+
+```
 git tag -a v1.2.0 -m "dsh-machine-backup 1.2.0"
+```
+
+```
 git push --follow-tags
-git rev-parse HEAD          # ← 这个 40 位就是下面的 commit
+```
 
-# 3. 改索引（三处，别漏）
-#    market/index.json -> plugins[0].versions[0].version
-#                      -> plugins[0].versions[0].publishTimestamp
-#                      -> plugins[0].versions[0].source.commit
+**第 5 步：拿到这次发布的 commit**
+
+```
+git rev-parse HEAD
+```
+
+输出那串 40 位就是下一步要填的值。
+
+**第 6 步：改索引**
+
+编辑 `market/index.json`，`plugins[0].versions[0]` 里改三处：
+
+- `version` → `1.2.0`
+- `source.commit` → 第 5 步拿到的 40 位
+- `publishTimestamp` → 当前 Unix 时间（秒），用这条命令取：
+
+```
 node -e "console.log(Math.floor(Date.now()/1000))"
+```
 
-# 4. 提交索引并推送
-git add market/index.json
-git commit -m "index: 1.2.0"
-git push
+**第 7 步：校验索引和文档的一致性**
 
-# 5. 校验
+```
 $env:DSH_INSTALL_DIR='<DSH 安装目录>\resources\app.asar\dsh'
+```
+
+```
 $env:ELECTRON_RUN_AS_NODE='1'
+```
+
+```
 & '<DSH 安装目录>\DeepSeek Harness.exe' scripts/check-index.mjs
 ```
 
-顺序不能反：先让那个 commit 在 GitHub 上存在，索引才指得过去。
+```
+node scripts/check-docs.mjs
+```
 
-**第 3 步最容易漏 `source.commit`。** 只改 `version` 不改 commit，索引会继续指向
-旧代码，用户点更新装回来的还是老的。
+第一条必须打印 `index OK`，第二条必须打印 `docs OK`。
+
+**第 8 步：提交索引**
+
+```
+git add market/index.json README.md
+```
+
+```
+git commit -m "index: 1.2.0"
+```
+
+```
+git push
+```
+
+**第 9 步：发一个 Release（可选，但建议）**
+
+```
+npm pack
+```
+
+```
+gh release create v1.2.0 dsh-machine-backup-1.2.0.tgz --title "dsh-machine-backup 1.2.0" --notes "见 README"
+```
+
+**第 10 步：在自己的机器上升级**
+
+```
+dsh plugin --profile desktop add "git+https://github.com/skyzqy/dsh-machine-backup.git#<新 commit>"
+```
+
+然后从托盘完全退出 Harness 再打开。
+
+### 这一步最容易错的地方
+
+**漏改 `source.commit`。** 只把 `version` 改成 1.2.0、commit 还指着旧的，
+索引会对外宣称有新版本，但用户点更新装回来的还是旧代码。校验器不会报错——
+它只检查 commit 是不是 40 位小写十六进制，**不检查那个 commit 是否真的存在，
+也不检查它是否对应这个版本**。`scripts/check-docs.mjs` 补上了「README 里的
+commit 必须真实存在且该 commit 的 `package.json` 版本与当前一致」这一环，
+但它看不到索引里的 commit 是否等于最新提交，那一条只能靠你自己核对。
+
+**装过的人怎么得知有新版。** 前提是他在 Discover 里加了索引 URL，且当初是从
+**完整 commit** 或本索引装的。此时 Discover 那一项会出现「更新」。如果他当初装的是
+不带 commit 的仓库地址，DSH 认不出来源，就不会提示——这种情况需要卸载重装。
 
 ## 校验
 
@@ -357,6 +585,9 @@ $env:ELECTRON_RUN_AS_NODE='1'
 $env:DSH_INSTALL_DIR='<DSH 安装目录>\resources\app.asar\dsh'
 $env:ELECTRON_RUN_AS_NODE='1'
 & '<DSH 安装目录>\DeepSeek Harness.exe' scripts/check-index.mjs
+
+# 文档与清单的一致性（版本、engines、commit、files 白名单、图标）
+node scripts/check-docs.mjs
 
 # 重新生成商店卡片用的 180px 位图图标
 python scripts/render-icon.py
@@ -426,7 +657,9 @@ lib/maintain.js      恢复到初始状态、清理会话
 lib/settings.js      插件自己的设置文件
 market/index.json    自建索引：只用来告诉 Discover「有新版本」
 assets/icon-180.png  商店卡片位图图标
-scripts/             索引校验与图标渲染
+scripts/check-index.mjs  用 DSH 自己的校验器校验索引
+scripts/check-docs.mjs   校验文档与清单一致（版本、engines、commit、图标）
+scripts/render-icon.py   重新生成 180px 商店卡片图标
 test/                自动化测试（24 项）
 ```
 
