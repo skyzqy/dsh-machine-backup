@@ -276,13 +276,17 @@ Discover 才能比对出「有更新」。生效条件：
 "source": {
   "type": "git",
   "url": "https://github.com/skyzqy/dsh-machine-backup",
-  "commit": "2a0f82d4b120e4259286092ad7199a9b80fc3ec2"
+  "commit": "<发布提交的 40 位 SHA>"
 }
 ```
 
 - `commit` **必须是小写 40 位完整 SHA**。短 sha（`2a0f82d`）和大写都会被校验器拒绝；
 - `url` 不带 `.git` 也行，安装目标会自动补上；
 - 换仓库地址会让已经装过的副本匹配不上，更新按钮就不再出现。
+
+这里刻意不写死一个具体 SHA：文档如果硬编码某个提交，那个提交就成了「不可能包含
+本文档」的循环，而且每次发版都会过期。实际值看 `market/index.json`，
+用 `node -e "console.log(require('./market/index.json').plugins[0].versions[0].source.commit)"` 查。
 
 ### 索引本身怎么托管
 
